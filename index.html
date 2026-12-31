@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>До Нового года</title>
+<link href="https://fonts.googleapis.com/css2?family=Yeseva+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0b1636;color:#fff3dc;font-family:'Yeseva One',Georgia,serif}
+body{background:radial-gradient(ellipse at 50% 90%,#5a2a22 0,#23183f 40%,#0b1636 80%)}
+canvas#snow{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:5}
+button{font-family:inherit;color:#fff3dc;background:rgba(255,243,220,.08);border:2px solid rgba(255,207,122,.45);border-radius:40px;padding:.5em 1.1em;font-size:2.4vmin;cursor:pointer}
+button:hover,button:focus{outline:none;background:#ffcf7a;color:#2a1420;box-shadow:0 0 3vmin #ffae45}
+.screen{position:absolute;left:0;top:0;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;z-index:2;text-align:center}
+.hidden{display:none}
+h1{font-weight:400;font-size:6vmin;margin:4vh 0 1vh;text-shadow:0 0 3vmin rgba(255,174,69,.6)}
+#start{justify-content:center}
+#zones{display:flex;flex-wrap:wrap;justify-content:center;max-width:130vmin;margin-top:4vh}
+#zones button{margin:1.2vmin;min-width:34vmin}
+#zones small{display:block;font-size:1.8vmin;opacity:.7}
+#time{display:flex;justify-content:center}
+.unit{min-width:17vmin;margin:0 .8vmin}
+.unit b{display:block;font-weight:400;font-size:12vmin;line-height:1.1;font-variant-numeric:lining-nums tabular-nums;text-shadow:0 0 4vmin #ff9d3c}
+.unit span{font-size:2.4vmin;color:#ffcf7a}
+#fireplace{position:absolute;bottom:0;left:50%;width:76vmin;height:48vmin;margin-left:-38vmin}
+#brick{position:absolute;left:4vmin;right:4vmin;bottom:0;top:5vmin;background-color:#7c3029;background-image:linear-gradient(#4a1c1c .4vmin,transparent .4vmin),linear-gradient(90deg,#4a1c1c .4vmin,transparent .4vmin);background-size:100% 4vmin,9vmin 100%;box-shadow:0 0 12vmin rgba(255,130,40,.45)}
+#mantel{position:absolute;left:0;right:0;top:2vmin;height:4vmin;background:linear-gradient(#a8683a,#5b321d);border-radius:1vmin;box-shadow:0 1.5vmin 2vmin rgba(0,0,0,.5)}
+#box{position:absolute;left:15vmin;bottom:3vmin;width:46vmin;height:31vmin;background:#160807;border-radius:23vmin 23vmin 0 0;overflow:hidden;box-shadow:inset 0 0 6vmin #000}
+#fire{width:100%;height:100%}
+.log{position:absolute;bottom:4vmin;left:25vmin;width:26vmin;height:3.6vmin;border-radius:2vmin;background:linear-gradient(#6b3a1e,#2b150b);transform:rotate(9deg)}
+.log+.log{transform:rotate(-9deg)}
+#lights{position:absolute;left:1vmin;right:1vmin;top:5vmin;display:flex;justify-content:space-between}
+#lights i{width:2.2vmin;height:3vmin;border-radius:50%;animation:tw 2.4s infinite alternate}
+@keyframes tw{from{opacity:.35}to{opacity:1}}
+.sock{position:absolute;top:8vmin;width:5vmin;height:9vmin;background:#d6343f;border-top:2.2vmin solid #fff3dc;border-radius:0 0 1vmin 2.5vmin}
+.sock:after{content:'';position:absolute;right:100%;bottom:0;width:3vmin;height:4.2vmin;background:#d6343f;border-radius:2.5vmin 0 0 2.5vmin}
+#panel{position:absolute;right:2vmin;bottom:2vmin;z-index:6;display:flex;align-items:center}
+#panel button{margin-left:1vmin;font-size:2vmin}
+#vol{font-size:2vmin;margin-left:1vmin;min-width:8vmin}
+@media (max-aspect-ratio:1/1){#panel{left:0;right:0;justify-content:center;flex-wrap:wrap}#fireplace{bottom:12vh}}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+
+<div id="start" class="screen">
+  <h1>Где будем встречать Новый год?</h1>
+  <div id="zones"></div>
+</div>
+
+<div id="main" class="screen hidden">
+  <h1 id="title">До Нового года</h1>
+  <div id="time">
+    <div class="unit" id="ud"><b id="d">0</b><span>дней</span></div>
+    <div class="unit"><b id="h">00</b><span>часов</span></div>
+    <div class="unit"><b id="m">00</b><span>минут</span></div>
+    <div class="unit"><b id="s">00</b><span>секунд</span></div>
+  </div>
+  <div id="fireplace">
+    <div id="brick"></div><div id="mantel"></div>
+    <div id="box"><canvas id="fire" width="300" height="200"></canvas></div>
+    <div class="log"></div><div class="log"></div>
+    <div id="lights"></div>
+    <div class="sock" style="left:8vmin"></div><div class="sock" style="right:6vmin"></div>
+  </div>
+</div>
+
+<div id="panel" class="hidden">
+  <button id="down">Тише</button><span id="vol"></span><button id="up">Громче</button>
+  <button id="next">Другая мелодия</button>
+  <button id="full">Весь экран</button>
+  <button id="back">Город</button>
+</div>
+
+<script>
+var ZONES=[['Калининград',2],['Москва',3],['Самара',4],['Екатеринбург',5],['Омск',6],['Красноярск',7],['Иркутск',8],['Якутск',9],['Владивосток',10],['Магадан',11],['Камчатка',12]];
+function $(id){return document.getElementById(id)}
+var target=0,off=3,city='',party=false,timer=null;
+
+ZONES.forEach(function(z){
+  var b=document.createElement('button');
+  b.innerHTML=z[0]+'<small>МСК'+(z[1]==3?'':(z[1]>3?' +':' −')+Math.abs(z[1]-3))+'</small>';
+  b.onclick=function(){choose(z)};
+  $('zones').appendChild(b);
+});
+
+function choose(z){
+  city=z[0];off=z[1];
+  var now=new Date(Date.now()+off*3600000),y=now.getUTCFullYear();
+  if(!(now.getUTCMonth()==0&&now.getUTCDate()<=7))y++;
+  target=Date.UTC(y,0,1)-off*3600000;
+  party=false;
+  $('start').className='screen hidden';$('main').className='screen';$('panel').className='';
+  startMusic();
+  clearInterval(timer);timer=setInterval(tick,250);tick();
+  $('next').focus();
+}
+function pad(n){return (n<10?'0':'')+n}
+function tick(){
+  var left=Math.max(0,Math.ceil((target-Date.now())/1000));
+  var days=Math.floor(left/86400);
+  $('d').innerHTML=days;$('ud').style.display=days?'':'none';
+  $('h').innerHTML=pad(Math.floor(left/3600)%24);
+  $('m').innerHTML=pad(Math.floor(left/60)%60);
+  $('s').innerHTML=pad(left%60);
+  $('title').innerHTML=left?'До Нового года, '+city:'С Новым годом!';
+  if(!left&&!party){party=true;chimes();}
+}
+
+/* Музыка: звучит как музыкальная шкатулка, файлы не нужны */
+var SONGS=[
+ 'E4 E4 E4:2 E4 E4 E4:2 E4 G4 C4:1.5 D4:.5 E4:4 F4 F4 F4:1.5 F4:.5 F4 E4 E4 E4:.5 E4:.5 E4 D4 D4 E4 D4:2 G4:2',
+ 'C4 A4 A4 G4 A4 F4 C4 C4:2 C4 A4 A4 A#4 G4 C5:3 C5 D4 D4 A#4 A#4 A4 G4 F4:2 C4 A4 A4 G4 A4 F4:3',
+ 'G4:1.5 A4:.5 G4 E4:3 G4:1.5 A4:.5 G4 E4:3 D5:2 D5 B4:3 C5:2 C5 G4:3 A4:2 A4 C5:1.5 B4:.5 A4 G4:1.5 A4:.5 G4 E4:3',
+ 'G4 C5 C5:.5 D5:.5 C5:.5 B4:.5 A4 A4 A4 D5 D5:.5 E5:.5 D5:.5 C5:.5 B4 G4 G4 E5 E5:.5 F5:.5 E5:.5 D5:.5 C5 A4 G4:.5 G4:.5 A4 D5 B4 C5:3'
+];
+var ac=null,master,song=0,pos=0,nextAt=0,volume=25;
+function note(name){
+  var n={C:0,'C#':1,D:2,'D#':3,E:4,F:5,'F#':6,G:7,'G#':8,A:9,'A#':10,B:11}[name.slice(0,-1)];
+  return 440*Math.pow(2,(n-9)/12+(+name.slice(-1))-4);
+}
+function bell(f,t,len,g){
+  [[1,1],[2,.3],[3,.08]].forEach(function(p){
+    var o=ac.createOscillator(),a=ac.createGain();
+    o.frequency.value=f*p[0];
+    a.gain.setValueAtTime(0,t);
+    a.gain.linearRampToValueAtTime(g*p[1],t+.02);
+    a.gain.exponentialRampToValueAtTime(.001,t+len);
+    o.connect(a);a.connect(master);o.start(t);o.stop(t+len+.05);
+  });
+}
+function play(){
+  while(nextAt<ac.currentTime+1.5){
+    var notes=SONGS[song].split(' '),p=notes[pos].split(':'),beats=+(p[1]||1);
+    bell(note(p[0])*2,nextAt,beats*.45+1.2,.22);
+    if(pos%3==0)bell(note(p[0])/2,nextAt,2,.12);
+    nextAt+=beats*.45;
+    if(++pos>=notes.length){pos=0;song=(song+1)%SONGS.length;nextAt+=2;}
+  }
+}
+function setVol(v){
+  volume=Math.max(0,Math.min(100,v));
+  $('vol').innerHTML=volume+'%';
+  if(master)master.gain.value=volume/100;
+}
+function startMusic(){
+  var A=window.AudioContext||window.webkitAudioContext;
+  if(!A)return;
+  if(!ac){ac=new A();master=ac.createGain();master.connect(ac.destination);setVol(volume);nextAt=ac.currentTime+.3;setInterval(play,300);}
+  if(ac.resume)ac.resume();
+}
+function chimes(){
+  if(!ac)return;
+  for(var i=0;i<12;i++)bell(196,ac.currentTime+i*1.2,3,.6);
+}
+$('down').onclick=function(){setVol(volume-5)};
+$('up').onclick=function(){setVol(volume+5)};
+$('next').onclick=function(){if(ac){song=(song+1)%SONGS.length;pos=0;}};
+$('full').onclick=function(){
+  var e=document.documentElement,f=e.requestFullscreen||e.webkitRequestFullscreen;
+  if(document.fullscreenElement||document.webkitFullscreenElement)(document.exitFullscreen||document.webkitExitFullscreen).call(document);
+  else if(f)f.call(e);
+};
+$('back').onclick=function(){
+  clearInterval(timer);party=false;
+  $('main').className='screen hidden';$('panel').className='hidden';$('start').className='screen';
+  $('zones').children[0].focus();
+};
+
+/* Пульт: стрелки переключают кнопки */
+document.onkeydown=function(e){
+  var k=e.keyCode;if(k<37||k>40)return;
+  var list=[].slice.call(document.querySelectorAll('button')).filter(function(b){return b.offsetWidth});
+  var i=list.indexOf(document.activeElement);
+  i=i<0?0:(i+(k>38?1:-1)+list.length)%list.length;
+  list[i].focus();e.preventDefault();
+};
+
+for(var i=0;i<22;i++){
+  var l=document.createElement('i'),c=['#ff5a5f','#ffcf4d','#59d98c','#5ab8ff'][i%4];
+  l.style.background=c;l.style.boxShadow='0 0 2vmin '+c;l.style.animationDelay=(i%5)*.5+'s';
+  l.style.marginTop=Math.sin(i/21*Math.PI*3)*1.5+1.5+'vmin';
+  $('lights').appendChild(l);
+}
+
+/* Снег, салют и огонь */
+var sc=$('snow'),sx=sc.getContext('2d'),fx=$('fire').getContext('2d');
+var W,H,flakes=[],flames=[],sparks=[];
+function size(){W=sc.width=window.innerWidth;H=sc.height=window.innerHeight}
+window.onresize=size;size();
+for(i=0;i<220;i++)flakes.push({x:Math.random(),y:Math.random(),r:Math.random()*2.6+.6,p:Math.random()*6});
+function dot(ctx,x,y,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
+function frame(t){
+  sx.clearRect(0,0,W,H);
+  flakes.forEach(function(f){
+    f.y+=f.r*.0004;if(f.y>1){f.y=0;f.x=Math.random();}
+    dot(sx,f.x*W+Math.sin(t/1200+f.p)*18,f.y*H,f.r*H/900,'rgba(255,255,255,.75)');
+  });
+  if(party&&Math.random()<.035){
+    var x=Math.random()*W,y=Math.random()*H*.5,hue=Math.random()*360|0;
+    for(var j=0;j<60;j++){var a=Math.random()*7,v=Math.random()*H/200;sparks.push({x:x,y:y,u:Math.cos(a)*v,v:Math.sin(a)*v,l:1,c:hue});}
+  }
+  sparks=sparks.filter(function(p){
+    p.x+=p.u;p.y+=p.v;p.v+=.04;p.l-=.012;
+    if(p.l>0)dot(sx,p.x,p.y,3,'hsla('+p.c+',100%,65%,'+p.l+')');
+    return p.l>0;
+  });
+  fx.clearRect(0,0,300,200);
+  fx.globalCompositeOperation='lighter';
+  for(var n=0;n<5;n++)flames.push({x:150+(Math.random()-.5)*130,y:180,l:1});
+  flames=flames.filter(function(p){
+    p.y-=1.8;p.x+=(150-p.x)*.012+(Math.random()-.5)*2.5;p.l-=.018;
+    if(p.l>0)dot(fx,p.x,p.y,22*p.l,'rgba(255,'+(40+p.l*130|0)+',20,'+p.l*.22+')');
+    return p.l>0;
+  });
+  fx.globalCompositeOperation='source-over';
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+$('zones').children[1].focus();
+</script>
+<style>
+#panel{flex-wrap:wrap;justify-content:flex-end;max-width:46vmin}#panel button{margin-top:1vmin}
+#wish{position:absolute;top:36vmin;left:0;right:0;text-align:center;font-size:3.2vmin;color:#ffcf7a;z-index:3}
+.deco{position:absolute;z-index:1;pointer-events:none}
+#tree{left:3vmin;bottom:2vmin;width:42vmin;height:60vmin}
+#cat{right:5vmin;bottom:19vmin;width:26vmin}
+#cat .breath{animation:br 3.5s ease-in-out infinite;transform-origin:50% 100%}@keyframes br{50%{transform:scaleY(1.06)}}
+.ball{animation:tw 1.8s infinite alternate}
+.candle{position:absolute;top:-3vmin;width:2vmin;height:5vmin;background:#fff3dc}
+.candle:after{content:'';position:absolute;left:.3vmin;top:-2.6vmin;width:1.4vmin;height:2.4vmin;border-radius:50% 50% 50% 50%/65% 65% 35% 35%;background:#ffbe45;box-shadow:0 0 3vmin 1vmin #ff9d3c;animation:tw .6s infinite alternate}
+#clock{position:absolute;left:50%;top:-3.5vmin;width:14vmin;margin-left:-7vmin;background:#2a1420;border:.4vmin solid #ffcf7a;border-radius:7vmin 7vmin 1vmin 1vmin;font-size:2.8vmin;line-height:5.2vmin;text-align:center}
+#big{position:fixed;left:0;right:0;top:8vh;text-align:center;font-size:42vmin;z-index:7;pointer-events:none;text-shadow:0 0 8vmin #ff9d3c}
+#realfire{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;display:none}
+#credit{position:fixed;left:1vmin;bottom:.3vmin;font-size:1.3vmin;opacity:.6;z-index:6}
+@media (max-aspect-ratio:1/1){.deco{display:none}}
+</style>
+<div id="big"></div>
+<div id="credit">Музыка: Kevin MacLeod (incompetech.com), лицензия CC BY</div>
+<script>
+(function(){
+function add(parent,html){parent.insertAdjacentHTML('beforeend',html)}
+var tree='<svg class="deco" id="tree" viewBox="0 0 200 290"><rect x="88" y="240" width="24" height="30" fill="#5b321d"/><g fill="#17563f"><path d="M100 30L150 110H50Z"/><path d="M100 70L170 180H30Z"/><path d="M100 120L190 250H10Z"/></g><path d="M68 100Q105 125 135 95M55 165Q105 195 150 155M35 225Q105 265 170 222" fill="none" stroke="#ffcf7a" stroke-width="3" stroke-dasharray="2 7"/><path d="M100 5l8 18h19l-15 12 6 19-18-11-18 11 6-19-15-12h19z" fill="#ffd75e"/>';
+[[90,70],[120,98],[75,130],[125,145],[60,170],[105,185],[148,210],[45,230],[95,225],[125,240]].forEach(function(p,i){tree+='<circle class="ball" cx="'+p[0]+'" cy="'+p[1]+'" r="7" fill="'+['#ff5a5f','#ffcf4d','#5ab8ff','#f08bd0'][i%4]+'" style="animation-delay:'+(i%4)*.4+'s"/>'});
+tree+='<g fill="#d6343f"><rect x="20" y="255" width="45" height="33"/></g><g fill="#3d7bd9"><rect x="135" y="262" width="38" height="26"/></g><path d="M42 255v33M154 262v26M20 270h45M135 273h38" stroke="#fff3dc" stroke-width="5"/></svg>';
+add($('main'),tree);
+add($('main'),'<svg class="deco" id="cat" viewBox="0 0 200 110"><ellipse cx="100" cy="98" rx="96" ry="12" fill="#8d2c3c"/><g class="breath"><ellipse cx="110" cy="72" rx="62" ry="32" fill="#e09a52"/><path d="M165 80Q160 108 90 98" fill="none" stroke="#c97f3a" stroke-width="13" stroke-linecap="round"/><circle cx="60" cy="72" r="26" fill="#e9a861"/><path d="M38 60L38 34L57 48ZM66 47L86 36L83 63Z" fill="#e9a861"/><path d="M45 72q6 5 12 0M67 72q6 5 12 0M58 82q4 4 8 0" fill="none" stroke="#3a1d12" stroke-width="2.5"/></g></svg>');
+add($('main'),'<div id="wish"></div>');
+add($('fireplace'),'<div class="candle" style="left:14vmin"></div><div class="candle" style="right:14vmin"></div><div id="clock"></div>');
+add($('box'),'<video id="realfire" src="fire.mp4" muted loop autoplay playsinline></video>');
+$('realfire').oncanplay=function(){this.style.display='block';this.play()};
+add($('panel'),'<button id="boom">Салют</button>');
+$('boom').onclick=function(){var p=party;party=true;setTimeout(function(){party=p||target<=Date.now()},3000)};
+
+var W=['Пусть в доме будет тепло','Самое время загадать желание','Пусть год принесёт добрые новости','Мандарины уже почищены?','Здоровья вам и вашим близким','Пусть мечты сбываются'],wi=0;
+function wish(){$('wish').innerHTML=W[wi++%W.length]}
+wish();setInterval(wish,12000);
+setInterval(function(){
+  if(!target)return;
+  var n=new Date(Date.now()+off*3600000);
+  $('clock').innerHTML=pad(n.getUTCHours())+':'+pad(n.getUTCMinutes());
+  var left=Math.ceil((target-Date.now())/1000);
+},250);
+
+/* Настоящие записи; если не загрузятся, заиграет шкатулка */
+var C='https://commons.wikimedia.org/wiki/Special:FilePath/';
+var list=['music.mp3',C+encodeURIComponent('Jingle_Bells_(Calm)_(Kevin_MacLeod)_(ISRC_USUAN1100188).oga'),C+encodeURIComponent('Oh_Holy_Night_(Kevin_MacLeod)_(ISRC_USUAN1100127).oga')];
+var au=new Audio(),k=0,fails=0,synth=false,oldStart=startMusic,oldVol=setVol,oldPlay=play;
+play=function(){if(synth)oldPlay()};
+setVol=function(v){oldVol(v);au.volume=volume/100};
+function load(){au.src=list[k];var p=au.play();if(p&&p.catch)p.catch(function(){})}
+au.onplaying=function(){fails=0;synth=false};
+au.onended=function(){k=(k+1)%list.length;load()};
+au.onerror=function(){
+  if(++fails>=list.length){synth=true;if(ac)nextAt=ac.currentTime+.3;return;}
+  k=(k+1)%list.length;load();
+};
+startMusic=function(){oldStart();au.volume=volume/100;if(!au.src)load();else au.play()};
+$('next').onclick=function(){if(synth){song=(song+1)%SONGS.length;pos=0}else au.onended()};
+})();
+</script>
+<script>
+$('main').insertAdjacentHTML('beforeend','<div style="position:absolute;top:42vmin;left:0;right:0;font-size:2.2vmin;opacity:.85;z-index:3">Поздравление президента: 31 декабря в 23:55 по местному времени<br>Первый канал, Россия 1, НТВ</div>');
+</script>
+<style>
+#year{position:absolute;top:14vmin;left:0;right:0;font-size:24vmin;color:#ffd75e;text-shadow:0 0 6vmin #ff9d3c;display:none;z-index:3}
+.final .unit{min-width:30vmin}.final .unit b{font-size:20vmin;color:#ffe3a3;animation:glow 1s infinite}
+.final #wish,.final #info,.ten #time,.party #time,.party #wish,.party #info{visibility:hidden}
+.party #year{display:block;animation:pop 1.2s ease-out}
+#big.beat{animation:pop .5s ease-out}
+@keyframes pop{from{transform:scale(1.5);opacity:0}}
+@keyframes glow{50%{text-shadow:0 0 7vmin #ffcf4d}}
+</style>
+<script>
+(function(){
+$('main').insertAdjacentHTML('beforeend','<div id="year"></div>');
+var info=$('main').querySelectorAll('div');
+[].forEach.call(info,function(d){if(d.innerHTML.indexOf('Поздравление')==0)d.id='info'});
+var oldTick=tick,last='';
+tick=function(){
+  oldTick();
+  var left=Math.ceil((target-Date.now())/1000),end=left<=0,fin=!end&&left<=300;
+  $('main').className='screen'+(fin?' final':'')+(fin&&left<=10?' ten':'')+(end?' party':'');
+  $('h').parentNode.style.display=fin?'none':'';
+  if(fin)$('title').innerHTML='Совсем скоро Новый год!';
+  if(end)$('year').innerHTML=new Date(target+off*3600000+7*86400000).getUTCFullYear();
+  var n=(fin&&left<=10)?left:'';
+  if(n!==last){last=n;var b=$('big');b.innerHTML=n;b.className='';void b.offsetWidth;b.className='beat';
+    if(n&&ac)bell(880,ac.currentTime,.5,.35);}
+};
+/* #big теперь обновляется здесь */
+function burst(){
+  var x=W*(.1+Math.random()*.8),y=H*(.08+Math.random()*.45),hue=Math.random()*360|0,max=H/130;
+  for(var j=0;j<90;j++){var a=j/90*6.283,v=j%3?max*(.85+Math.random()*.15):max*Math.random()*.6;
+    sparks.push({x:x,y:y,u:Math.cos(a)*v,v:Math.sin(a)*v,l:1,c:hue});}
+}
+setInterval(function(){
+  if(party&&!document.hidden){burst();if(Math.random()<.5)setTimeout(burst,250);}
+},700);
+})();
+</script>
+</body>
+</html>
